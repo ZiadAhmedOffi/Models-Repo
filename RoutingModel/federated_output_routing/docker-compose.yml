@@ -1,0 +1,121 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  Federated Learning — Chest X-Ray Classification
+#  1 Flower server  +  3 Flower clients (ResNet-18, FedAvg)
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── Flower Server ────────────────────────────────────────────────────────────
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fl_server
+    command: python server/server.py
+    ports:
+      - "8080:8080"
+    networks:
+      - fl_network
+    environment:
+      - PYTHONUNBUFFERED=1
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # ── Client 0 ─────────────────────────────────────────────────────────────────
+  client_0:
+    shm_size: '2gb'
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fl_client_0
+    command: python client/client.py
+    depends_on:
+      - server
+    networks:
+      - fl_network
+    volumes:
+      - ./data:/data:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+      - SERVER_ADDRESS=server:8080
+      - CLIENT_ID=0
+      - NUM_CLIENTS=3
+      - DATA_ROOT=/data
+      - BATCH_SIZE=32
+      - LOCAL_EPOCHS=2
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # ── Client 1 ─────────────────────────────────────────────────────────────────
+  client_1:
+    shm_size: '2gb'
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fl_client_1
+    command: python client/client.py
+    depends_on:
+      - server
+    networks:
+      - fl_network
+    volumes:
+      - ./data:/data:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+      - SERVER_ADDRESS=server:8080
+      - CLIENT_ID=1
+      - NUM_CLIENTS=3
+      - DATA_ROOT=/data
+      - BATCH_SIZE=32
+      - LOCAL_EPOCHS=2
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # ── Client 2 ─────────────────────────────────────────────────────────────────
+  client_2:
+    shm_size: '2gb'
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fl_client_2
+    command: python client/client.py
+    depends_on:
+      - server
+    networks:
+      - fl_network
+    volumes:
+      - ./data:/data:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+      - SERVER_ADDRESS=server:8080
+      - CLIENT_ID=2
+      - NUM_CLIENTS=3
+      - DATA_ROOT=/data
+      - BATCH_SIZE=32
+      - LOCAL_EPOCHS=2
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+networks:
+  fl_network:
+    driver: bridge
